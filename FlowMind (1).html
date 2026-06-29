@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>FlowMind — AI Productivity Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080810;--surface:#0f0f1a;--surface2:#161625;--surface3:#1e1e30;
+  --border:#252538;--border2:#2e2e48;
+  --accent:#7c5cfc;--accent2:#a78bfa;--accent-glow:rgba(124,92,252,0.2);
+  --green:#10d9a0;--orange:#f59e0b;--red:#f43f5e;--blue:#38bdf8;
+  --text:#eeeeff;--muted:#5a5a7a;--muted2:#8888aa;
+}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* NOISE TEXTURE */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:0.4}
+
+/* HEADER */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 28px;border-bottom:1px solid var(--border);
+  background:rgba(8,8,16,0.92);backdrop-filter:blur(20px);
+  position:sticky;top:0;z-index:200;
+}
+.logo{font-family:'Space Grotesk',sans-serif;font-size:1.35rem;font-weight:700;letter-spacing:-0.5px;display:flex;align-items:center;gap:8px}
+.logo-icon{width:28px;height:28px;background:linear-gradient(135deg,var(--accent),#c084fc);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.logo span{color:var(--accent2)}
+.header-right{display:flex;align-items:center;gap:12px}
+.status-pill{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--green);background:rgba(16,217,160,0.08);padding:5px 12px;border-radius:20px;border:1px solid rgba(16,217,160,0.2)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(16,217,160,0.4)}50%{opacity:.6;box-shadow:0 0 0 4px rgba(16,217,160,0)}}
+.briefing-btn{background:linear-gradient(135deg,var(--accent),#c084fc);color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:.75rem;font-weight:600;cursor:pointer;font-family:'Space Grotesk',sans-serif;transition:all .2s;display:flex;align-items:center;gap:5px}
+.briefing-btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(124,92,252,0.4)}
+
+/* LAYOUT */
+.app{display:grid;grid-template-columns:310px 1fr;height:calc(100vh - 57px);position:relative;z-index:1}
+
+/* SIDEBAR */
+.sidebar{background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.sidebar-top{padding:16px;border-bottom:1px solid var(--border)}
+.sidebar-label{font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:12px}
+
+/* FORM */
+.form-group{display:flex;flex-direction:column;gap:8px}
+.inp{background:var(--surface2);border:1px solid var(--border);border-radius:9px;color:var(--text);font-family:'Inter',sans-serif;font-size:.82rem;padding:9px 12px;width:100%;outline:none;transition:border-color .2s,box-shadow .2s}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(124,92,252,0.1)}
+.inp::placeholder{color:var(--muted)}
+textarea.inp{resize:none}
+select.inp{cursor:pointer}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.add-btn{background:linear-gradient(135deg,var(--accent),#8b5cf6);color:#fff;border:none;border-radius:9px;padding:10px;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.85rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;width:100%}
+.add-btn:hover{transform:translateY(-1px);box-shadow:0 6px 24px rgba(124,92,252,0.35)}
+.add-btn:active{transform:translateY(0)}
+
+/* TASK LIST */
+.task-list{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.task-list::-webkit-scrollbar{width:3px}
+.task-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.empty-state{text-align:center;padding:30px 16px;color:var(--muted)}
+.empty-state .ei{font-size:2rem;margin-bottom:8px}
+.empty-state p{font-size:.8rem;line-height:1.5}
+
+/* TASK CARD */
+.task-card{background:var(--surface2);border:1px solid var(--border);border-radius:11px;padding:10px 12px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.task-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px}
+.task-card.p-high::before{background:var(--red)}
+.task-card.p-medium::before{background:var(--orange)}
+.task-card.p-low::before{background:var(--green)}
+.task-card:hover{border-color:var(--border2);background:var(--surface3)}
+.task-card.done{opacity:.38}
+.task-card.done .tc-title{text-decoration:line-through;color:var(--muted)}
+.tc-title{font-size:.85rem;font-weight:500;padding-left:8px;margin-bottom:6px;line-height:1.3}
+.tc-meta{display:flex;flex-wrap:wrap;gap:4px;padding-left:8px}
+.tag{font-size:.66rem;padding:2px 7px;border-radius:20px;font-weight:500;letter-spacing:.02em}
+.t-high{background:rgba(244,63,94,.12);color:#fda4af;border:1px solid rgba(244,63,94,.2)}
+.t-medium{background:rgba(245,158,11,.12);color:#fcd34d;border:1px solid rgba(245,158,11,.2)}
+.t-low{background:rgba(16,217,160,.12);color:#6ee7b7;border:1px solid rgba(16,217,160,.2)}
+.t-cat{background:rgba(124,92,252,.12);color:var(--accent2);border:1px solid rgba(124,92,252,.2)}
+.t-date{background:rgba(148,163,184,.08);color:var(--muted2);border:1px solid var(--border)}
+.t-overdue{background:rgba(244,63,94,.2);color:#fda4af;border:1px solid rgba(244,63,94,.4)}
+.tc-actions{display:flex;gap:4px;margin-top:7px;padding-left:8px}
+.ic-btn{background:none;border:none;cursor:pointer;padding:3px 7px;border-radius:6px;font-size:.75rem;color:var(--muted);transition:all .15s;font-family:inherit}
+.ic-btn:hover{background:var(--border2);color:var(--text)}
+
+/* AI BADGE on card */
+.ai-score{position:absolute;top:8px;right:10px;font-size:.65rem;font-weight:700;color:var(--accent2);background:rgba(124,92,252,.15);padding:2px 6px;border-radius:4px;border:1px solid rgba(124,92,252,.2)}
+
+/* MAIN */
+.main{display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+
+/* STATS */
+.stats-bar{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--border);background:var(--surface)}
+.stat{padding:14px 18px;border-right:1px solid var(--border);transition:background .2s}
+.stat:last-child{border-right:none}
+.stat:hover{background:var(--surface2)}
+.sv{font-family:'Space Grotesk',sans-serif;font-size:1.5rem;font-weight:700}
+.sv.c-accent{color:var(--accent2)}.sv.c-red{color:var(--red)}.sv.c-orange{color:var(--orange)}.sv.c-green{color:var(--green)}
+.sl{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:1px}
+
+/* TABS */
+.tabs{display:flex;border-bottom:1px solid var(--border);padding:0 20px;background:var(--surface);gap:2px}
+.tab{padding:13px 16px;font-size:.8rem;font-weight:500;color:var(--muted);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;transition:all .2s;font-family:'Inter',sans-serif;display:flex;align-items:center;gap:5px}
+.tab.active{color:var(--accent2);border-bottom-color:var(--accent)}
+.tab:hover:not(.active){color:var(--muted2)}
+
+/* TAB PANELS */
+.panel{flex:1;display:none;flex-direction:column;overflow:hidden}
+.panel.active{display:flex}
+
+/* CHAT */
+.chat-body{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px}
+.chat-body::-webkit-scrollbar{width:3px}
+.chat-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.msg{display:flex;gap:9px;align-items:flex-start;animation:fadeUp .25s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.av{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700}
+.av.ai{background:linear-gradient(135deg,var(--accent),#c084fc)}
+.av.user{background:var(--surface3);border:1px solid var(--border2);color:var(--muted2)}
+.bubble{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:11px 14px;font-size:.83rem;line-height:1.65;max-width:700px;color:var(--text)}
+.msg.user .bubble{background:rgba(124,92,252,0.1);border-color:rgba(124,92,252,.25)}
+.bubble b,.bubble strong{color:var(--accent2)}
+.bubble ul{padding-left:16px;margin:6px 0}
+.bubble li{margin-bottom:3px}
+.bubble .hi{background:rgba(124,92,252,.15);color:var(--accent2);padding:1px 6px;border-radius:4px;font-size:.78rem}
+
+/* QUICK PROMPTS */
+.quick-prompts{display:flex;gap:6px;flex-wrap:wrap;padding:10px 20px;border-top:1px solid var(--border);background:var(--surface)}
+.qp{background:var(--surface2);border:1px solid var(--border2);color:var(--muted2);border-radius:20px;padding:5px 12px;font-size:.72rem;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+.qp:hover{border-color:var(--accent);color:var(--accent2);background:var(--accent-glow)}
+
+/* CHAT INPUT */
+.chat-input-row{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--border);background:var(--surface)}
+.chat-inp{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Inter',sans-serif;font-size:.83rem;padding:10px 14px;outline:none;resize:none;min-height:40px;max-height:100px;transition:border-color .2s;line-height:1.5}
+.chat-inp:focus{border-color:var(--accent)}
+.chat-inp::placeholder{color:var(--muted)}
+.send-btn{background:var(--accent);color:#fff;border:none;border-radius:10px;padding:10px 18px;font-weight:600;font-size:.83rem;cursor:pointer;transition:all .2s;align-self:flex-end;font-family:'Space Grotesk',sans-serif;white-space:nowrap}
+.send-btn:hover{background:#6649e8;transform:translateY(-1px)}
+
+/* THINKING */
+.thinking-row{display:flex;align-items:center;gap:7px;color:var(--muted2);font-size:.8rem}
+.dots span{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent2);margin:0 2px;animation:bonce .9s infinite}
+.dots span:nth-child(2){animation-delay:.15s}
+.dots span:nth-child(3){animation-delay:.3s}
+@keyframes bonce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+
+/* SCHEDULE PANEL */
+.panel-inner{flex:1;overflow-y:auto;padding:20px}
+.panel-inner::-webkit-scrollbar{width:3px}
+.panel-inner::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+.panel-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px}
+.panel-header h2{font-family:'Space Grotesk',sans-serif;font-size:1rem;font-weight:700}
+.panel-header p{font-size:.75rem;color:var(--muted);margin-top:2px}
+.gen-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:.76rem;font-weight:600;cursor:pointer;transition:all .2s;font-family:'Space Grotesk',sans-serif;white-space:nowrap}
+.gen-btn:hover{background:#6649e8}
+
+/* SCHEDULE ITEMS */
+.sch-list{display:flex;flex-direction:column;gap:8px}
+.sch-item{display:grid;grid-template-columns:80px 1fr auto;align-items:center;gap:12px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;animation:fadeUp .3s ease;transition:border-color .2s}
+.sch-item:hover{border-color:var(--border2)}
+.sch-time{font-family:'Space Grotesk',sans-serif;font-size:.78rem;color:var(--accent2);font-weight:600}
+.sch-name{font-size:.85rem;font-weight:500}
+.sch-cat{font-size:.72rem;color:var(--muted);margin-top:2px}
+.sch-dur{font-size:.72rem;color:var(--muted);background:var(--surface);padding:3px 9px;border-radius:6px;white-space:nowrap}
+
+/* FOCUS MODE */
+.focus-bar{background:linear-gradient(135deg,rgba(124,92,252,.12),rgba(192,132,252,.08));border:1px solid rgba(124,92,252,.2);border-radius:12px;padding:16px;margin-bottom:16px;display:none}
+.focus-bar.active{display:block}
+.focus-title{font-family:'Space Grotesk',sans-serif;font-size:.85rem;font-weight:600;color:var(--accent2);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.focus-timer{font-family:'Space Grotesk',sans-serif;font-size:2.2rem;font-weight:700;color:var(--text);letter-spacing:-1px}
+.focus-controls{display:flex;gap:8px;margin-top:10px}
+.fc-btn{background:var(--surface2);border:1px solid var(--border2);color:var(--muted2);border-radius:8px;padding:6px 14px;font-size:.76rem;cursor:pointer;transition:all .2s;font-family:inherit}
+.fc-btn:hover{border-color:var(--accent);color:var(--accent2)}
+.fc-btn.stop{border-color:rgba(244,63,94,.3);color:var(--red)}
+.fc-btn.stop:hover{background:rgba(244,63,94,.1)}
+.focus-prog{height:4px;background:var(--border);border-radius:4px;margin-top:10px;overflow:hidden}
+.focus-fill{height:100%;background:linear-gradient(90deg,var(--accent),#c084fc);border-radius:4px;transition:width 1s linear}
+
+/* INSIGHTS */
+.ins-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.ins-card{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;transition:border-color .2s}
+.ins-card:hover{border-color:var(--border2)}
+.ins-card.full{grid-column:1/-1}
+.ins-label{font-size:.65rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;margin-bottom:8px}
+.ins-val{font-family:'Space Grotesk',sans-serif;font-size:1.9rem;font-weight:700;color:var(--accent2)}
+.ins-sub{font-size:.75rem;color:var(--muted);margin-top:3px}
+.bar-row{margin-top:8px}
+.bar-label-row{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted2);margin-bottom:3px}
+.bar-track{height:5px;background:var(--border);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width 1s ease}
+.tip-text{font-size:.83rem;line-height:1.7;color:var(--muted2);margin-top:6px}
+
+/* TOAST */
+.toast-wrap{position:fixed;bottom:24px;right:24px;z-index:500;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:12px 16px;font-size:.8rem;max-width:300px;animation:slideIn .3s ease;box-shadow:0 8px 32px rgba(0,0,0,0.4);pointer-events:all;display:flex;align-items:flex-start;gap:8px}
+.toast.t-ai{border-left:3px solid var(--accent)}
+.toast.t-warn{border-left:3px solid var(--red)}
+.toast.t-ok{border-left:3px solid var(--green)}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.toast-close{margin-left:auto;cursor:pointer;color:var(--muted);font-size:.9rem;flex-shrink:0;background:none;border:none;padding:0 2px}
+
+/* SUBTASK LIST */
+.subtask-list{margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.subtask{display:flex;align-items:center;gap:7px;font-size:.76rem;color:var(--muted2);padding:4px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--border)}
+.subtask input[type=checkbox]{accent-color:var(--accent);cursor:pointer}
+.subtask.done-sub{text-decoration:line-through;opacity:.5}
+
+/* MODAL */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:300;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.modal-bg.open{display:flex}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:24px;max-width:520px;width:90%;max-height:80vh;overflow-y:auto;animation:fadeUp .25s ease}
+.modal h2{font-family:'Space Grotesk',sans-serif;font-size:1.1rem;margin-bottom:6px}
+.modal p{font-size:.82rem;color:var(--muted2);margin-bottom:16px;line-height:1.6}
+.modal-close{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.2rem}
+.modal{position:relative}
+
+/* PROCRASTINATION ALERT */
+.procrastin-badge{background:rgba(244,63,94,.1);border:1px solid rgba(244,63,94,.25);border-radius:8px;padding:8px 12px;font-size:.76rem;color:#fda4af;margin-bottom:8px;display:none;animation:fadeUp .3s ease}
+.procrastin-badge.show{display:block}
+
+/* MOOD SELECTOR */
+.mood-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.mood-btn{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:6px 14px;font-size:.78rem;cursor:pointer;transition:all .2s;font-family:inherit;color:var(--muted2)}
+.mood-btn:hover,.mood-btn.selected{border-color:var(--accent);color:var(--accent2);background:var(--accent-glow)}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+@media(max-width:768px){
+  .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .sidebar{max-height:40vh}
+  .stats-bar{grid-template-columns:1fr 1fr}
+  .ins-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-wrap" id="toastWrap"></div>
+
+<!-- MODAL -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h2 id="modalTitle">Daily Briefing</h2>
+    <p id="modalBody">Loading...</p>
+    <div id="modalExtra"></div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    Flow<span>Mind</span>
+  </div>
+  <div class="header-right">
+    <button class="briefing-btn" onclick="getDailyBriefing()">☀️ Daily Briefing</button>
+    <div class="status-pill"><span class="status-dot"></span>Gemini AI Active</div>
+  </div>
+</header>
+
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-top">
+      <div class="sidebar-label">Add Task</div>
+      <div class="form-group">
+        <input class="inp" id="tTitle" placeholder="What needs to get done?"/>
+        <textarea class="inp" id="tDesc" placeholder="Details (optional)" rows="2"></textarea>
+        <div class="row2">
+          <select class="inp" id="tPri">
+            <option value="">Priority</option>
+            <option value="high">🔴 High</option>
+            <option value="medium">🟡 Medium</option>
+            <option value="low">🟢 Low</option>
+          </select>
+          <input class="inp" id="tDue" type="datetime-local"/>
+        </div>
+        <select class="inp" id="tCat">
+          <option value="">Category</option>
+          <option value="Work">💼 Work</option>
+          <option value="Study">📚 Study</option>
+          <option value="Personal">🏠 Personal</option>
+          <option value="Health">💪 Health</option>
+          <option value="Finance">💰 Finance</option>
+        </select>
+        <button class="add-btn" onclick="addTask()">＋ Add Task</button>
+      </div>
+    </div>
+    <div class="task-list" id="taskList">
+      <div class="empty-state"><div class="ei">📋</div><p>No tasks yet.<br/>Add one above to get started.</p></div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- STATS -->
+    <div class="stats-bar">
+      <div class="stat"><div class="sv c-accent" id="sTotal">0</div><div class="sl">Total Tasks</div></div>
+      <div class="stat"><div class="sv c-red" id="sHigh">0</div><div class="sl">High Priority</div></div>
+      <div class="stat"><div class="sv c-orange" id="sDue">0</div><div class="sl">Due Today</div></div>
+      <div class="stat"><div class="sv c-green" id="sDone">0</div><div class="sl">Completed</div></div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('chat',this)">🤖 AI Assistant</button>
+      <button class="tab" onclick="switchTab('schedule',this)">📅 Smart Schedule</button>
+      <button class="tab" onclick="switchTab('focus',this)">🎯 Focus Mode</button>
+      <button class="tab" onclick="switchTab('insights',this)">📊 Insights</button>
+    </div>
+
+    <!-- CHAT PANEL -->
+    <div class="panel active" id="panel-chat">
+      <div class="chat-body" id="msgList">
+        <div class="msg">
+          <div class="av ai">AI</div>
+          <div class="bubble">
+            👋 Hi! I'm your <strong>FlowMind AI</strong>, powered by Gemini 2.5.<br/><br/>
+            I can <strong>autonomously</strong> help you:<br/>
+            <span class="hi">📋 Auto-prioritize tasks</span> <span class="hi">⏰ Plan your day</span> <span class="hi">🧠 Break down goals</span> <span class="hi">🎯 Beat procrastination</span><br/><br/>
+            Add tasks on the left, then try asking me anything — or use the quick prompts below!
+          </div>
+        </div>
+      </div>
+      <div class="quick-prompts">
+        <button class="qp" onclick="quickPrompt('What should I focus on first?')">🎯 What to focus on?</button>
+        <button class="qp" onclick="quickPrompt('Plan my entire day with time blocks')">📅 Plan my day</button>
+        <button class="qp" onclick="quickPrompt('I am feeling overwhelmed, help me')">😰 Feeling overwhelmed</button>
+        <button class="qp" onclick="quickPrompt('Which tasks can I delegate or drop?')">✂️ What to drop?</button>
+      </div>
+      <div class="chat-input-row">
+        <textarea class="chat-inp" id="chatInp" placeholder='Ask anything: "What should I do first?" or "Help me plan my day"...' rows="1"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat()}"></textarea>
+        <button class="send-btn" onclick="sendChat()">Send ↑</button>
+      </div>
+    </div>
+
+    <!-- SCHEDULE PANEL -->
+    <div class="panel" id="panel-schedule">
+      <div class="panel-inner">
+        <div class="panel-header">
+          <div>
+            <h2>AI-Generated Schedule</h2>
+            <p>Gemini plans your optimal work sequence based on priorities & deadlines</p>
+          </div>
+          <button class="gen-btn" onclick="generateSchedule()">🔄 Regenerate</button>
+        </div>
+
+        <!-- MOOD SELECTOR -->
+        <div style="margin-bottom:16px">
+          <div class="sidebar-label" style="margin-bottom:8px">How are you feeling today?</div>
+          <div class="mood-row" id="moodRow">
+            <button class="mood-btn" onclick="selectMood(this,'energetic')">⚡ Energetic</button>
+            <button class="mood-btn" onclick="selectMood(this,'focused')">🧠 Focused</button>
+            <button class="mood-btn" onclick="selectMood(this,'tired')">😴 Tired</button>
+            <button class="mood-btn" onclick="selectMood(this,'anxious')">😰 Anxious</button>
+            <button class="mood-btn" onclick="selectMood(this,'motivated')">🔥 Motivated</button>
+          </div>
+        </div>
+
+        <div class="sch-list" id="schList">
+          <div class="empty-state"><div class="ei">📅</div><p>Click "Regenerate" to build your AI schedule.<br/>Select your mood first for better results!</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOCUS PANEL -->
+    <div class="panel" id="panel-focus">
+      <div class="panel-inner">
+        <div class="panel-header">
+          <div>
+            <h2>Focus Mode</h2>
+            <p>AI-powered Pomodoro with intelligent check-ins</p>
+          </div>
+        </div>
+
+        <!-- FOCUS TIMER -->
+        <div class="focus-bar active" id="focusBar">
+          <div class="focus-title">🎯 <span id="focusTaskName">Select a task to start</span></div>
+          <div class="focus-timer" id="focusTimer">25:00</div>
+          <div class="focus-controls">
+            <button class="fc-btn" id="focusStartBtn" onclick="toggleFocus()">▶ Start</button>
+            <button class="fc-btn stop" onclick="stopFocus()">■ Stop</button>
+            <select class="fc-btn" id="focusDurSel" style="padding:6px 10px" onchange="setFocusDur()">
+              <option value="25">25 min</option>
+              <option value="45">45 min</option>
+              <option value="60">60 min</option>
+              <option value="90">90 min</option>
+            </select>
+          </div>
+          <div class="focus-prog"><div class="focus-fill" id="focusFill" style="width:0%"></div></div>
+        </div>
+
+        <!-- PICK TASK FOR FOCUS -->
+        <div class="sidebar-label" style="margin-bottom:8px">Pick a task to focus on:</div>
+        <div id="focusTaskList" style="display:flex;flex-direction:column;gap:6px"></div>
+
+        <!-- SESSIONS LOG -->
+        <div style="margin-top:20px">
+          <div class="sidebar-label" style="margin-bottom:8px">Today's Focus Sessions</div>
+          <div id="sessionLog" style="display:flex;flex-direction:column;gap:6px">
+            <div class="empty-state" style="padding:16px"><p>No sessions yet. Start your first focus block!</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INSIGHTS PANEL -->
+    <div class="panel" id="panel-insights">
+      <div class="panel-inner">
+        <div class="panel-header">
+          <div><h2>Productivity Insights</h2><p>AI analysis of your task patterns and habits</p></div>
+          <button class="gen-btn" onclick="generateInsights()">🔄 Refresh</button>
+        </div>
+        <div class="ins-grid" id="insGrid">
+          <div class="empty-state" style="grid-column:1/-1;padding:40px"><div class="ei">📊</div><p>Add tasks to unlock your personalized insights.</p></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// CONFIG — PASTE YOUR GEMINI KEY HERE
+// ═══════════════════════════════════════════
+const GEMINI_KEY = 'AQ.Ab8RN6IujizLEuAJdVTH_Jq4OqMo68tvpaDeAiFvArDQVUgIMQ';
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_KEY}`;
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let tasks = JSON.parse(localStorage.getItem('fm_tasks') || '[]');
+let focusTask = null;
+let focusInterval = null;
+let focusSeconds = 25 * 60;
+let focusTotalSeconds = 25 * 60;
+let focusRunning = false;
+let sessions = JSON.parse(localStorage.getItem('fm_sessions') || '[]');
+let selectedMood = '';
+let postponeCount = {};
+
+function save() { localStorage.setItem('fm_tasks', JSON.stringify(tasks)); }
+function saveSessions() { localStorage.setItem('fm_sessions', JSON.stringify(sessions)); }
+
+// ═══════════════════════════════════════════
+// GEMINI API
+// ═══════════════════════════════════════════
+async function callGemini(prompt) {
+  const res = await fetch(GEMINI_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.7, maxOutputTokens: 900 }
+    })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error?.message || 'Gemini error');
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+}
+
+function taskContext() {
+  const active = tasks.filter(t => !t.done);
+  if (!active.length) return 'No tasks yet.';
+  return active.map(t =>
+    `[${t.priority?.toUpperCase()}] "${t.title}" | ${t.category} | Deadline: ${t.deadline || 'None'} | AI Score: ${t.aiScore || 'N/A'}`
+  ).join('\n');
+}
+
+// ═══════════════════════════════════════════
+// ADD TASK + AUTO-PRIORITIZE
+// ═══════════════════════════════════════════
+async function addTask() {
+  const title = document.getElementById('tTitle').value.trim();
+  if (!title) { showToast('Please enter a task title!', 'warn'); return; }
+
+  const task = {
+    id: Date.now(),
+    title,
+    desc: document.getElementById('tDesc').value.trim(),
+    priority: document.getElementById('tPri').value || 'medium',
+    deadline: document.getElementById('tDue').value,
+    category: document.getElementById('tCat').value || 'Personal',
+    done: false,
+    createdAt: new Date().toISOString(),
+    aiScore: null,
+    subtasks: [],
+    postponed: 0
+  };
+
+  tasks.unshift(task);
+  save(); renderTasks(); updateStats();
+
+  // Clear form
+  ['tTitle','tDesc','tDue'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('tPri').value = '';
+  document.getElementById('tCat').value = '';
+
+  // AUTO-PRIORITIZE with AI
+  showToast('🤖 AI is analyzing your task...', 'ai');
+  try {
+    const prompt = `You are a productivity AI. Score this task urgency from 1-10 and give a 1-sentence reason why.
+Task: "${task.title}" | Priority: ${task.priority} | Deadline: ${task.deadline || 'None'} | Category: ${task.category}
+Other tasks: ${tasks.filter(t=>t.id!==task.id&&!t.done).map(t=>t.title).join(', ') || 'None'}
+Reply ONLY as JSON: {"score":8,"reason":"Deadline is soon and blocks other work"}`;
+
+    const raw = await callGemini(prompt);
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const result = JSON.parse(clean);
+    task.aiScore = result.score;
+    task.aiReason = result.reason;
+    save(); renderTasks();
+    showToast(`✨ AI Score: ${result.score}/10 — ${result.reason}`, 'ai');
+
+    // Check for procrastination
+    checkProcrastination(task);
+  } catch(e) {
+    // silently fail — task still added
+  }
+}
+
+// ═══════════════════════════════════════════
+// PROCRASTINATION DETECTOR
+// ═══════════════════════════════════════════
+function checkProcrastination(task) {
+  const similar = tasks.filter(t =>
+    t.id !== task.id && !t.done &&
+    t.title.toLowerCase().split(' ').some(w => w.length > 3 && task.title.toLowerCase().includes(w))
+  );
+  if (similar.length >= 1) {
+    showToast(`⚠️ Heads up! You have similar tasks pending. Are you avoiding "${task.title}"?`, 'warn');
+  }
+}
+
+// ═══════════════════════════════════════════
+// BREAK TASK INTO SUBTASKS
+// ═══════════════════════════════════════════
+async function breakIntoSubtasks(taskId) {
+  const task = tasks.find(t => t.id === taskId);
+  if (!task) return;
+
+  showToast('🧠 AI breaking down your task...', 'ai');
+  try {
+    const prompt = `Break this task into 3-5 clear, actionable subtasks.
+Task: "${task.title}" | Category: ${task.category}
+Reply ONLY as JSON array: ["Subtask 1","Subtask 2","Subtask 3"]`;
+
+    const raw = await callGemini(prompt);
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const subtasks = JSON.parse(clean);
+    task.subtasks = subtasks.map(s => ({ text: s, done: false }));
+    save(); renderTasks();
+    showToast(`✅ Task broken into ${subtasks.length} subtasks!`, 'ok');
+  } catch(e) {
+    showToast('Could not break down task. Try again.', 'warn');
+  }
+}
+
+// ═══════════════════════════════════════════
+// TOGGLE / DELETE
+// ═══════════════════════════════════════════
+function toggleDone(id) {
+  const t = tasks.find(t => t.id === id);
+  if (t) { t.done = !t.done; save(); renderTasks(); updateStats();
+    if (t.done) showToast(`🎉 "${t.title}" completed!`, 'ok');
+  }
+}
+
+function toggleSubtask(taskId, idx) {
+  const t = tasks.find(t => t.id === taskId);
+  if (t && t.subtasks[idx]) {
+    t.subtasks[idx].done = !t.subtasks[idx].done;
+    save(); renderTasks();
+  }
+}
+
+function deleteTask(id) {
+  tasks = tasks.filter(t => t.id !== id);
+  save(); renderTasks(); updateStats();
+}
+
+function startFocusOnTask(id) {
+  const t = tasks.find(t => t.id === id);
+  if (t) {
+    focusTask = t;
+    document.getElementById('focusTaskName').textContent = t.title;
+    switchTab('focus', document.querySelectorAll('.tab')[2]);
+    showToast(`🎯 Focus mode set for: "${t.title}"`, 'ai');
+  }
+}
+
+// ═══════════════════════════════════════════
+// RENDER TASKS
+// ═══════════════════════════════════════════
+function renderTasks() {
+  const el = document.getElementById('taskList');
+  if (!tasks.length) {
+    el.innerHTML = '<div class="empty-state"><div class="ei">📋</div><p>No tasks yet.<br/>Add one above!</p></div>';
+    renderFocusTasks(); return;
+  }
+
+  const sorted = [...tasks].sort((a,b) => {
+    if (a.done !== b.done) return a.done ? 1 : -1;
+    const ps = { high:0, medium:1, low:2 };
+    if ((ps[a.priority]||1) !== (ps[b.priority]||1)) return (ps[a.priority]||1) - (ps[b.priority]||1);
+    return (b.aiScore||0) - (a.aiScore||0);
+  });
+
+  el.innerHTML = sorted.map(t => `
+    <div class="task-card p-${t.priority||'medium'} ${t.done?'done':''}">
+      ${t.aiScore ? `<div class="ai-score">AI ${t.aiScore}/10</div>` : ''}
+      <div class="tc-title">${t.title}</div>
+      <div class="tc-meta">
+        <span class="tag t-${t.priority||'medium'}">${t.priority||'medium'}</span>
+        ${t.category ? `<span class="tag t-cat">${t.category}</span>` : ''}
+        ${t.deadline ? `<span class="tag ${isOverdue(t.deadline)?'t-overdue':'t-date'}">⏰ ${fmtDeadline(t.deadline)}</span>` : ''}
+      </div>
+      ${t.aiReason ? `<div style="font-size:.7rem;color:var(--muted);padding:4px 8px 0;font-style:italic">${t.aiReason}</div>` : ''}
+      ${t.subtasks?.length ? `
+        <div class="subtask-list">
+          ${t.subtasks.map((s,i) => `
+            <div class="subtask ${s.done?'done-sub':''}">
+              <input type="checkbox" ${s.done?'checked':''} onchange="toggleSubtask(${t.id},${i})"/>
+              ${s.text}
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+      <div class="tc-actions" onclick="event.stopPropagation()">
+        <button class="ic-btn" onclick="toggleDone(${t.id})">${t.done?'↩️':'✅'}</button>
+        <button class="ic-btn" onclick="breakIntoSubtasks(${t.id})" title="Break into subtasks">🧩</button>
+        <button class="ic-btn" onclick="startFocusOnTask(${t.id})" title="Focus on this">🎯</button>
+        <button class="ic-btn" onclick="deleteTask(${t.id})" title="Delete">🗑️</button>
+      </div>
+    </div>
+  `).join('');
+
+  renderFocusTasks();
+  checkDeadlineAlerts();
+}
+
+function isOverdue(dl) { return dl && new Date(dl) < new Date(); }
+
+function fmtDeadline(dl) {
+  if (!dl) return '';
+  const d = new Date(dl), diff = d - new Date();
+  if (diff < 0) return '⚠️ Overdue';
+  if (diff < 3600000) return `${Math.round(diff/60000)}m left`;
+  if (diff < 86400000) return `${Math.round(diff/3600000)}h left`;
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+}
+
+// ═══════════════════════════════════════════
+// PROACTIVE DEADLINE ALERTS
+// ═══════════════════════════════════════════
+function checkDeadlineAlerts() {
+  const urgent = tasks.filter(t => {
+    if (t.done || !t.deadline) return false;
+    const diff = new Date(t.deadline) - new Date();
+    return diff > 0 && diff < 7200000; // within 2 hours
+  });
+  urgent.forEach(t => {
+    const diff = new Date(t.deadline) - new Date();
+    const mins = Math.round(diff/60000);
+    showToast(`⚠️ "${t.title}" is due in ${mins} minutes!`, 'warn');
+  });
+}
+
+// ═══════════════════════════════════════════
+// STATS
+// ═══════════════════════════════════════════
+function updateStats() {
+  const today = new Date().toDateString();
+  document.getElementById('sTotal').textContent = tasks.length;
+  document.getElementById('sHigh').textContent = tasks.filter(t=>!t.done&&t.priority==='high').length;
+  document.getElementById('sDue').textContent = tasks.filter(t=>!t.done&&t.deadline&&new Date(t.deadline).toDateString()===today).length;
+  document.getElementById('sDone').textContent = tasks.filter(t=>t.done).length;
+}
+
+// ═══════════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════════
+function switchTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'insights') generateInsights();
+}
+
+// ═══════════════════════════════════════════
+// CHAT
+// ═══════════════════════════════════════════
+async function sendChat() {
+  const inp = document.getElementById('chatInp');
+  const msg = inp.value.trim();
+  if (!msg) return;
+  inp.value = '';
+  appendMsg('user', msg);
+  const tid = appendThinking();
+
+  const prompt = `You are FlowMind, an elite AI productivity coach powered by Gemini. Be concise, warm and actionable. Use bullet points when listing things.
+
+Current tasks:
+${taskContext()}
+
+User says: "${msg}"
+
+Give a helpful, specific response in 4-6 sentences max. If they ask what to do first, give a clear numbered priority list.`;
+
+  try {
+    const reply = await callGemini(prompt);
+    removeThinking(tid);
+    appendMsg('ai', fmt(reply));
+  } catch(e) {
+    removeThinking(tid);
+    appendMsg('ai', `⚠️ ${e.message}`);
+  }
+}
+
+function quickPrompt(text) {
+  document.getElementById('chatInp').value = text;
+  sendChat();
+}
+
+function appendMsg(role, html) {
+  const list = document.getElementById('msgList');
+  const d = document.createElement('div');
+  d.className = `msg ${role}`;
+  d.innerHTML = `<div class="av ${role}">${role==='ai'?'AI':'You'}</div><div class="bubble">${html}</div>`;
+  list.appendChild(d);
+  list.scrollTop = 99999;
+}
+
+function appendThinking() {
+  const id = 'tk'+Date.now();
+  const list = document.getElementById('msgList');
+  const d = document.createElement('div');
+  d.className = 'msg'; d.id = id;
+  d.innerHTML = `<div class="av ai">AI</div><div class="thinking-row"><div class="dots"><span></span><span></span><span></span></div>Thinking...</div>`;
+  list.appendChild(d); list.scrollTop = 99999; return id;
+}
+
+function removeThinking(id) { document.getElementById(id)?.remove(); }
+
+function fmt(t) {
+  return t
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/^[\-\*] (.+)$/gm,'<li>$1</li>')
+    .replace(/(<li>[\s\S]*?<\/li>)/g,'<ul>$1</ul>')
+    .replace(/\n\n/g,'<br/><br/>').replace(/\n/g,'<br/>');
+}
+
+// ═══════════════════════════════════════════
+// DAILY BRIEFING
+// ═══════════════════════════════════════════
+async function getDailyBriefing() {
+  openModal('☀️ Daily Briefing', 'Gemini is preparing your personalized day plan...');
+  const today = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+
+  const prompt = `You are FlowMind AI. Generate a motivating daily briefing for ${today}.
+
+Tasks: ${taskContext()}
+
+Include:
+1. A one-line motivational opener
+2. Top 3 priorities for today with why
+3. One time-management tip based on their tasks
+4. A closing encouragement
+
+Keep it under 200 words. Be warm and specific to their actual tasks.`;
+
+  try {
+    const reply = await callGemini(prompt);
+    document.getElementById('modalBody').innerHTML = fmt(reply);
+    document.getElementById('modalExtra').innerHTML = `<p style="font-size:.75rem;color:var(--muted);margin-top:16px">Generated by Gemini 2.5 Flash • ${today}</p>`;
+  } catch(e) {
+    document.getElementById('modalBody').textContent = '⚠️ Could not generate briefing. Check your API key.';
+  }
+}
+
+// ═══════════════════════════════════════════
+// SMART SCHEDULE
+// ═══════════════════════════════════════════
+function selectMood(btn, mood) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedMood = mood;
+  showToast(`Mood set to: ${mood}. Now generate your schedule!`, 'ai');
+}
+
+async function generateSchedule() {
+  const active = tasks.filter(t => !t.done);
+  const list = document.getElementById('schList');
+
+  if (!active.length) {
+    list.innerHTML = '<div class="empty-state"><div class="ei">📅</div><p>Add tasks first!</p></div>';
+    return;
+  }
+
+  list.innerHTML = `<div class="thinking-row" style="padding:20px"><div class="dots"><span></span><span></span><span></span></div>Building your ${selectedMood||'optimal'} schedule...</div>`;
+
+  const prompt = `Create a time-blocked schedule for today starting from ${new Date().toLocaleTimeString()}.
+User mood: ${selectedMood || 'not specified'}
+Tasks: ${active.map(t=>`${t.title} (${t.priority}, deadline:${t.deadline||'flexible'}, category:${t.category}, aiScore:${t.aiScore||5})`).join('; ')}
+
+Rules:
+- If mood is tired/anxious, put easy tasks first
+- If mood is energetic/motivated, tackle hardest tasks first
+- Add short breaks between long tasks
+- Include realistic time estimates
+
+Reply ONLY as JSON array, no extra text:
+[{"time":"9:00 AM","task":"Task name","duration":"45 min","category":"Work","tip":"why this slot"}]`;
+
+  try {
+    const raw = await callGemini(prompt);
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const schedule = JSON.parse(clean);
+    list.innerHTML = schedule.map(s => `
+      <div class="sch-item">
+        <div class="sch-time">${s.time}</div>
+        <div>
+          <div class="sch-name">${s.task}</div>
+          ${s.tip ? `<div class="sch-cat">💡 ${s.tip}</div>` : ''}
+        </div>
+        <div class="sch-dur">${s.duration}</div>
+      </div>
+    `).join('');
+  } catch(e) {
+    list.innerHTML = `<div class="empty-state"><p>⚠️ ${e.message} — Try again</p></div>`;
+  }
+}
+
+// ═══════════════════════════════════════════
+// FOCUS MODE (POMODORO)
+// ═══════════════════════════════════════════
+function renderFocusTasks() {
+  const el = document.getElementById('focusTaskList');
+  const active = tasks.filter(t => !t.done);
+  if (!active.length) { el.innerHTML = '<div class="empty-state" style="padding:16px"><p>Add tasks to focus on them.</p></div>'; return; }
+  el.innerHTML = active.map(t => `
+    <div class="sch-item" style="cursor:pointer" onclick="startFocusOnTask(${t.id})">
+      <div class="sch-time" style="font-size:.7rem">${t.priority?.toUpperCase()}</div>
+      <div><div class="sch-name">${t.title}</div><div class="sch-cat">${t.category}</div></div>
+      <button class="gen-btn" style="font-size:.72rem;padding:5px 10px">🎯 Focus</button>
+    </div>
+  `).join('');
+}
+
+function setFocusDur() {
+  const mins = parseInt(document.getElementById('focusDurSel').value);
+  focusSeconds = focusTotalSeconds = mins * 60;
+  updateTimerDisplay();
+  document.getElementById('focusFill').style.width = '0%';
+}
+
+function toggleFocus() {
+  if (focusRunning) {
+    pauseFocus();
+  } else {
+    if (!focusTask) { showToast('Pick a task to focus on first!', 'warn'); return; }
+    startFocusTimer();
+  }
+}
+
+function startFocusTimer() {
+  focusRunning = true;
+  document.getElementById('focusStartBtn').textContent = '⏸ Pause';
+  focusInterval = setInterval(() => {
+    focusSeconds--;
+    updateTimerDisplay();
+    const pct = ((focusTotalSeconds - focusSeconds) / focusTotalSeconds) * 100;
+    document.getElementById('focusFill').style.width = pct + '%';
+    if (focusSeconds <= 0) {
+      clearInterval(focusInterval);
+      focusRunning = false;
+      document.getElementById('focusStartBtn').textContent = '▶ Start';
+      completeFocusSession();
+    }
+  }, 1000);
+}
+
+function pauseFocus() {
+  focusRunning = false;
+  clearInterval(focusInterval);
+  document.getElementById('focusStartBtn').textContent = '▶ Resume';
+}
+
+function stopFocus() {
+  focusRunning = false;
+  clearInterval(focusInterval);
+  focusSeconds = focusTotalSeconds;
+  document.getElementById('focusStartBtn').textContent = '▶ Start';
+  updateTimerDisplay();
+  document.getElementById('focusFill').style.width = '0%';
+}
+
+function completeFocusSession() {
+  const session = {
+    task: focusTask?.title || 'Unknown',
+    duration: Math.round(focusTotalSeconds/60),
+    time: new Date().toLocaleTimeString(),
+    date: new Date().toDateString()
+  };
+  sessions.push(session);
+  saveSessions();
+  renderSessions();
+  showToast(`🎉 Focus session complete! ${session.duration} mins on "${session.task}"`, 'ok');
+  // AI check-in
+  getAICheckin();
+}
+
+async function getAICheckin() {
+  try {
+    const reply = await callGemini(`Give a 1-sentence motivational check-in after completing a ${Math.round(focusTotalSeconds/60)}-minute focus session on "${focusTask?.title}". Be energetic and specific.`);
+    showToast(`🤖 ${reply.trim()}`, 'ai');
+  } catch(e) {}
+}
+
+function updateTimerDisplay() {
+  const m = Math.floor(focusSeconds/60).toString().padStart(2,'0');
+  const s = (focusSeconds%60).toString().padStart(2,'0');
+  document.getElementById('focusTimer').textContent = `${m}:${s}`;
+}
+
+function renderSessions() {
+  const el = document.getElementById('sessionLog');
+  const today = sessions.filter(s => s.date === new Date().toDateString());
+  if (!today.length) { el.innerHTML = '<div class="empty-state" style="padding:16px"><p>No sessions yet. Start your first focus block!</p></div>'; return; }
+  el.innerHTML = today.map(s => `
+    <div class="sch-item">
+      <div class="sch-time">${s.time}</div>
+      <div><div class="sch-name">${s.task}</div></div>
+      <div class="sch-dur">${s.duration} min</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════
+// INSIGHTS
+// ═══════════════════════════════════════════
+async function generateInsights() {
+  const grid = document.getElementById('insGrid');
+  if (!tasks.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1;padding:40px"><div class="ei">📊</div><p>Add tasks to see insights.</p></div>';
+    return;
+  }
+
+  const total = tasks.length;
+  const done = tasks.filter(t=>t.done).length;
+  const rate = Math.round((done/total)*100);
+  const highPending = tasks.filter(t=>!t.done&&t.priority==='high').length;
+  const todaySessions = sessions.filter(s=>s.date===new Date().toDateString());
+  const focusMins = todaySessions.reduce((a,s)=>a+s.duration,0);
+
+  const cats = {};
+  tasks.forEach(t=>{ cats[t.category||'Other']=(cats[t.category||'Other']||0)+1; });
+  const topCat = Object.entries(cats).sort((a,b)=>b[1]-a[1])[0]?.[0]||'—';
+
+  grid.innerHTML = `<div class="thinking-row" style="grid-column:1/-1;padding:20px"><div class="dots"><span></span><span></span><span></span></div>Analyzing your productivity...</div>`;
+
+  let tip = 'Focus on completing high-priority tasks first to build momentum.';
+  try {
+    tip = await callGemini(`Give one sharp, personalized productivity tip in 2 sentences based on: ${tasks.map(t=>`${t.title}(${t.priority})`).join(', ')}. Be specific and actionable.`);
+  } catch(e) {}
+
+  grid.innerHTML = `
+    <div class="ins-card">
+      <div class="ins-label">Completion Rate</div>
+      <div class="ins-val">${rate}%</div>
+      <div class="ins-sub">${done} of ${total} tasks done</div>
+      <div class="bar-row"><div class="bar-track"><div class="bar-fill" style="width:${rate}%;background:var(--green)"></div></div></div>
+    </div>
+    <div class="ins-card">
+      <div class="ins-label">Urgent Items</div>
+      <div class="ins-val" style="color:var(--red)">${highPending}</div>
+      <div class="ins-sub">High priority pending</div>
+    </div>
+    <div class="ins-card">
+      <div class="ins-label">Focus Time Today</div>
+      <div class="ins-val" style="color:var(--blue)">${focusMins}m</div>
+      <div class="ins-sub">${todaySessions.length} sessions completed</div>
+    </div>
+    <div class="ins-card">
+      <div class="ins-label">Top Category</div>
+      <div class="ins-val" style="font-size:1.3rem;color:var(--accent2)">${topCat}</div>
+      <div class="ins-sub">Most tasks here</div>
+      ${Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`
+        <div class="bar-row">
+          <div class="bar-label-row"><span>${k}</span><span>${v}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(v/total*100)}%;background:var(--accent)"></div></div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="ins-card full">
+      <div class="ins-label">🤖 AI Productivity Tip</div>
+      <div class="tip-text">${fmt(tip)}</div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════
+// TOAST NOTIFICATIONS
+// ═══════════════════════════════════════════
+let toastTimers = {};
+function showToast(msg, type='ai') {
+  const wrap = document.getElementById('toastWrap');
+  const id = 'toast'+Date.now();
+  const d = document.createElement('div');
+  d.className = `toast t-${type}`;
+  d.id = id;
+  d.innerHTML = `<span>${msg}</span><button class="toast-close" onclick="document.getElementById('${id}').remove()">✕</button>`;
+  wrap.appendChild(d);
+  toastTimers[id] = setTimeout(() => document.getElementById(id)?.remove(), 5000);
+}
+
+// ═══════════════════════════════════════════
+// MODAL
+// ═══════════════════════════════════════════
+function openModal(title, body) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = body;
+  document.getElementById('modalExtra').innerHTML = '';
+  document.getElementById('modalBg').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('open');
+}
+
+document.getElementById('modalBg').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+renderTasks();
+updateStats();
+renderSessions();
+
+// Check deadlines every 5 minutes
+setInterval(checkDeadlineAlerts, 300000);
+</script>
+</body>
+</html>
