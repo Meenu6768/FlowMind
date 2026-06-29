@@ -7,7 +7,7 @@ FlowMind is an AI-powered productivity companion that proactively helps users pl
 ---
 
 ## Live Demo
-[Click here to view the deployed app](#) <!-- Add your deployment link here -->
+[Click here to view the deployed app](#) 
 
 ---
 
@@ -63,6 +63,3 @@ FlowMind is an AI-powered productivity companion that proactively helps users pl
 - **Google AI Studio** — App deployment and hosting
 - **Google Generative Language API** — Task analysis, scheduling, insights
 
----
-
-## Project Structure
